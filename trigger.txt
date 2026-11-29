@@ -30,3 +30,20 @@ BEGIN
         Ilan_Durumu = CASE WHEN Ilan_Durumu = 'Tukendi' THEN 'Aktif' ELSE Ilan_Durumu END
     WHERE Ilan_ID = OLD.Ilan_ID;
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_Teslim_Istatistik_Artir
+AFTER UPDATE ON Talepler
+FOR EACH ROW
+WHEN OLD.Durum != 'Teslim_Edildi' AND NEW.Durum = 'Teslim_Edildi'
+BEGIN
+    -- Bağışçının bağış sayısını ve puanını (+10) artır
+    UPDATE Kullanicilar
+    SET Bagis_Yapma_Sayisi = Bagis_Yapma_Sayisi + NEW.Istenen_Adet,
+        Puan_Durumu = Puan_Durumu + (NEW.Istenen_Adet * 10)
+    WHERE User_ID = (SELECT Sahip_ID FROM Ilanlar WHERE Ilan_ID = NEW.Ilan_ID);
+
+    -- Bağış alanın alma sayısını artır
+    UPDATE Kullanicilar
+    SET Bagis_Alma_Sayisi = Bagis_Alma_Sayisi + NEW.Istenen_Adet
+    WHERE User_ID = NEW.Talep_Eden_ID;
+END;
